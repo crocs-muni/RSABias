@@ -1,11 +1,11 @@
 # Sample keys
 
-Test keys for the walkthroughs of [docs/guide.md](../../docs/guide.md), mainly for use without Docker. They were generated only for this purpose and protect nothing. All are unencrypted RSA private keys of 2048 bits in PKCS#1 PEM, one key per file.
+Test keys for the walkthroughs of [docs/guide.md](../../docs/guide.md) without Docker, and for exercises. They were generated only for this purpose and protect nothing. All are unencrypted RSA private keys of 2048 bits in PKCS#1 PEM, one key per file.
 
 | Directory | Keys | Source |
 |---|---|---|
 | `openssl-1.0.2g/` | 10 | OpenSSL 1.0.2g (Ubuntu 16.04), a version whose keys are in the model (group 24) |
-| `set-a/` | 10 | one source, deliberately not named here: find it with walkthrough 2. The answer is at the end of this file |
+| `set-a/` | 10 | one source, deliberately not named here: an exercise in finding the source of a key set, as in walkthrough 2. The answer is at the end of this file |
 
 `openssl-1.0.2g/` was generated with:
 

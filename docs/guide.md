@@ -163,11 +163,11 @@ docker run --rm -v "$PWD/work/mykeys:/o" ubuntu:16.04 sh -c '
   chown -R '"$(id -u):$(id -g)"' /o'
 ```
 
-Without Docker, copy the 10 pregenerated keys of `set-a` instead. They come from one source that is not named, so you can find it with this walkthrough; [the readme](../datasets/sample_keys/readme.md) gives the answer at its end:
+Without Docker, copy the 10 pregenerated keys of the same version instead:
 
 ```bash
 mkdir -p work/mykeys
-cp datasets/sample_keys/set-a/*.pem work/mykeys/
+cp datasets/sample_keys/openssl-1.0.2g/*.pem work/mykeys/
 ```
 
 For contrast, keys from OpenSSL 3 (`openssl genrsa` on a current system) fit no group well: their per-key top groups scatter over several groups.
