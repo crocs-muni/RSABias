@@ -98,13 +98,30 @@ TRANS=rsabias/model/transformations/5p_5q_blum_mod_roca.json
 
 **The copy-paste path.** In each walkthrough, the code blocks labelled **[W1-1]**, **[W2-1]**, **[W2-2]**, … are the shortest path through it. Paste them into the terminal in this order, in the same shell where you defined the commands and `$TRANS` above, and they run on generated test keys. Unlabelled code blocks are alternatives (other key formats, your own keys, the sample keys) and can be skipped.
 
+**Test keys.** The walkthroughs generate test keys with OpenSSL 1.0.2g in a Docker container, a version whose keys are in the model. The OpenSSL installed on current systems (3.x) is newer than the model's sources and its keys are not recognised as OpenSSL (section 1); walkthrough 3 uses it for comparison. Without Docker, use the pregenerated keys in [datasets/sample_keys](../datasets/sample_keys) instead: each walkthrough shows the command.
+
 ## 4. Walkthrough 1: classify one key
 
-**[W1-1]** Generate a test key and classify it:
+**[W1-1]** Generate a test key with OpenSSL 1.0.2g. The container installs OpenSSL first, which takes a few seconds, writes the key into `work/w1` and hands it over to your user:
 
 ```bash
 mkdir -p work/w1
-openssl genrsa -out work/w1/key.pem 2048
+docker run --rm -v "$PWD/work/w1:/o" ubuntu:16.04 sh -c '
+  apt-get update -qq >/dev/null && apt-get install -y -qq openssl >/dev/null 2>&1 &&
+  openssl genrsa -out /o/key.pem 2048 2>/dev/null &&
+  chown -R '"$(id -u):$(id -g)"' /o'
+```
+
+Without Docker, copy a pregenerated key of the same version instead:
+
+```bash
+mkdir -p work/w1
+cp datasets/sample_keys/openssl-1.0.2g/key1.pem work/w1/key.pem
+```
+
+**[W1-2]** Classify it:
+
+```bash
 rsabias -a classify -i work/w1/key.pem -o work/w1
 ```
 
@@ -136,12 +153,24 @@ With several keys **from one source**, combine their results: the scores of each
 
 Put copies of the keys into `work/mykeys`, one key per `.pem` file, in the format of walkthrough 1.
 
-**[W2-1]** To try it out first, generate test keys (skip this with your own keys):
+**[W2-1]** To try it out first, generate 10 test keys with OpenSSL 1.0.2g (skip this with your own keys):
 
 ```bash
 mkdir -p work/mykeys
-for i in $(seq 1 10); do openssl genrsa -out work/mykeys/key$i.pem 2048; done
+docker run --rm -v "$PWD/work/mykeys:/o" ubuntu:16.04 sh -c '
+  apt-get update -qq >/dev/null && apt-get install -y -qq openssl >/dev/null 2>&1 &&
+  for i in $(seq 1 10); do openssl genrsa -out /o/key$i.pem 2048 2>/dev/null; done &&
+  chown -R '"$(id -u):$(id -g)"' /o'
 ```
+
+Without Docker, copy the 10 pregenerated keys of the same version instead:
+
+```bash
+mkdir -p work/mykeys
+cp datasets/sample_keys/openssl-1.0.2g/*.pem work/mykeys/
+```
+
+For contrast, keys from OpenSSL 3 (`openssl genrsa` on a current system) fit no group well: their per-key top groups scatter over several groups.
 
 **[W2-2]** Classify each key into its own directory (every run overwrites `key_classification.json`), then summarise:
 
@@ -169,15 +198,25 @@ This is the main tool for comparing two sets of your keys (for example two versi
 
 ### No keys yet?
 
-**[W3-1] Generate two sets.** With OpenSSL, 1,000 keys take about a minute per set:
+**[W3-1] Generate two sets.** The examples treat two OpenSSL versions as two versions of your library: set 1 from OpenSSL 1.0.2g, whose keys are in the model, and set 2 from the OpenSSL of your system (3.x, check with `openssl version`). Each set of 1,000 keys takes about a minute:
 
 ```bash
 mkdir -p work/keys-v1 work/keys-v2
-for i in $(seq 1 1000); do openssl genrsa -out work/keys-v1/key$i.pem 2048 2>/dev/null; done
+docker run --rm -v "$PWD/work/keys-v1:/o" ubuntu:16.04 sh -c '
+  apt-get update -qq >/dev/null && apt-get install -y -qq openssl >/dev/null 2>&1 &&
+  for i in $(seq 1 1000); do openssl genrsa -out /o/key$i.pem 2048 2>/dev/null; done &&
+  chown -R '"$(id -u):$(id -g)"' /o'
 for i in $(seq 1 1000); do openssl genrsa -out work/keys-v2/key$i.pem 2048 2>/dev/null; done
 ```
 
-Then follow steps 1 to 3. Both sets come from the same library, so step 3 shows what "no difference" looks like: a few percentage points per feature at most. Comparing either set with the model's OpenSSL sources (below) shows how your OpenSSL version (`openssl version`) differs from those collected until 2020.
+Without Docker, copy the 10 pregenerated OpenSSL 1.0.2g keys as set 1 instead of running the `docker` command. Ten keys make the comparison noisy, but the main difference, in the modular fingerprint, still shows clearly:
+
+```bash
+mkdir -p work/keys-v1
+cp datasets/sample_keys/openssl-1.0.2g/*.pem work/keys-v1/
+```
+
+Then follow steps 1 to 3. Step 3 shows a large difference, because OpenSSL 3 generates its primes differently. Two sets from the same version differ by a few percentage points per feature at most; to see that, generate set 2 with the same command as set 1.
 
 **Or use the sample keys in the repository.** [datasets/baby_dataset](../datasets/baby_dataset) holds 10 keys from each of 7 smartcards whose sources are in the model. They are already packed as datasets, so skip step 1. Compute their distributions:
 
@@ -261,15 +300,15 @@ Each source gets a `dist.json` with the count of every combination of feature va
 rsabias-tool compare_dist work/dist-v1 work/dist-v2
 ```
 
-For each feature, it prints the share of every value in both sets, the difference in percentage points, and a chi-square test; then the total variation distance over all features together, the combinations that differ most, and combinations seen in only one set. An excerpt, comparing the model's 100,000 OpenSSL 1.1.0e keys with 1,000 OpenSSL 3.5.3 keys:
+For each feature, it prints the share of every value in both sets, the difference in percentage points, and a chi-square test; then the total variation distance over all features together, the combinations that differ most, and combinations seen in only one set. An excerpt, comparing the two sets above (OpenSSL 1.0.2g as A, OpenSSL 3 as B):
 
 ```
 modular fingerprint (chi-square p = 0)
      value      A %      B %    B-A pp
-         1     0.00    84.80    +84.80
-         5     0.00    13.00    +13.00
-       251     0.00     1.60     +1.60
-     17863   100.00     0.60    -99.40
+         1     0.00    84.20    +84.20
+         5     0.00    14.30    +14.30
+       251     0.00     1.00     +1.00
+     17863   100.00     0.50    -99.50
 ```
 
 Reading it: with many keys, even negligible differences are statistically significant, so judge them by the size in percentage points. For scale, the model's OpenSSL 1.1.0e keys of 1024 and 2048 bits, which come from the same implementation, differ by a total variation distance of 1.2 pp. With few keys, the total variation distance is inflated by noise, because the keys spread over hundreds of combinations: two sets of 1,000 OpenSSL keys differ by about 20 pp in total, but by less than 4 pp in every single feature. Judge small sets by the per-feature tables.
@@ -278,36 +317,40 @@ Reading it: with many keys, even negligible differences are statistically signif
 
 The distributions of all 184 sources (source, version and key length) the model was built from are in `rsabias/model/distributions/`. Either side of `compare_dist.py` can be a single `dist.json` or a directory, whose distributions are summed.
 
-**[W3-5]** Compare the first set with one known source, then with all versions of a library together:
+**[W3-5]** Compare the second set (OpenSSL 3) with one known OpenSSL version, then with all OpenSSL versions of the model together:
 
 ```bash
-rsabias-tool compare_dist rsabias/model/distributions/Library/OpenSSL/1.1.0e/2048/dist.json work/dist-v1
-rsabias-tool compare_dist rsabias/model/distributions/Library/OpenSSL work/dist-v1
+rsabias-tool compare_dist rsabias/model/distributions/Library/OpenSSL/1.1.0e/2048/dist.json work/dist-v2
+rsabias-tool compare_dist rsabias/model/distributions/Library/OpenSSL work/dist-v2
 ```
+
+Both differ in the modular fingerprint above all. The difference from all versions together is smaller, because the model's OpenSSL FIPS builds also produce fingerprint 1.
 
 To see which known sources are closest overall, cluster your distribution together with all of them. Your source either joins an existing group or forms its own.
 
-**[W3-6]** Cluster the first set with all known sources:
+**[W3-6]** Cluster the second set with all known sources:
 
 ```bash
 mkdir -p work/cluster/in work/cluster/out
 cp -r rsabias/model/distributions/* work/cluster/in/
-cp -r work/dist-v1/* work/cluster/in/
+cp -r work/dist-v2/* work/cluster/in/
 rsabias -a group -i work/cluster/in -o work/cluster/out -t $TRANS > work/cluster/out/groups.txt
 ```
 
-`groups.txt` lists the resulting groups as JSON: a group number, then the sources in the group. Each source is named `<category> <name> <version> <key length>` from its `meta.json`, so the keys packed in step 1 appear as `Library MyLib 1.0 2048` (`pem2dataset.py` sets the category to `Library` unless you pass `--category`). Find that name:
+`groups.txt` lists the resulting groups as JSON: a group number, then the sources in the group. Each source is named `<category> <name> <version> <key length>` from its `meta.json`, so the second set packed in step 1 appears as `Library MyLib 2.0 2048` (`pem2dataset.py` sets the category to `Library` unless you pass `--category`). Find that name:
 
 ```
 "13": [
-    "Library MyLib 1.0 2048"
+    "Library MyLib 2.0 2048"
 ],
 ```
 
 - **Alone in its group**, as above: your keys match no known source closely enough. Keys from OpenSSL 3 end up like this.
 - **Together with known sources**: your keys behave like those sources.
 
-The group numbers are assigned anew in every run and need not match the numbers in `rsabias/model/groups/groups.json` or in `classify` results: identify a group by its sources, not by its number. The dendrogram PDF in `work/cluster/out` (its name starts with `dendogram_`) shows how far each source is from the others: the lower your source joins the tree, the closer it is to the sources it joins.
+With small sets, being alone means less: a source joins a group only if it differs from it by less than 5 pp in total, and 1,000 keys differ from their own source by about 10 pp from sampling noise alone. Even 1,000 keys of OpenSSL 1.0.2g form their own group; it takes several thousand keys to join.
+
+The group numbers are assigned anew in every run and need not match the numbers in `rsabias/model/groups/groups.json` or in `classify` results: identify a group by its sources, not by its number. The dendrogram PDF in `work/cluster/out` (its name starts with `dendogram_`) shows how far each source is from the others: the smaller the distance at which your source joins the tree, the closer it is to the sources it joins. The 1,000 OpenSSL 3 keys join Bouncy Castle 1.54 first, well beyond the threshold line; 1,000 OpenSSL 1.0.2g keys would join the OpenSSL sources first, at a smaller distance.
 
 ### Limitations
 

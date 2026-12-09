@@ -35,6 +35,7 @@ In Claude Code, `rsa-key-analyst` is a subagent that has the `prepare-rsa-keys` 
 - `rsabias/model/`: the shipped model (`classification_table_complex.npz`; the `.pkl` original only loads with the 2020 dependencies), `groups/groups.json`, `precision_recall.json`, `transformations/`, `distributions/` (the per-source distributions the model was built from).
 - `datasets/baby_dataset/`: small labelled sample keys, gzipped JSON lines with hex values.
 - `datasets/BatchGCD-primes-only/`: single primes from GCD-factorable TLS keys.
+- `datasets/sample_keys/`: throwaway test keys, one PEM per file. `openssl-1.0.2g/` (10 keys) is for the guide's walkthroughs without Docker. `set-a/` (10 keys) is an exercise whose source is deliberately unnamed; the answer is at the end of the readme. Keep `set-a` and its source out of the guide.
 - `tests/`: golden tests that compare the tasks with outputs recorded in the 2020 environment.
 - `tools/`: `summarize_classification.py` (combines `classify` reports of keys from one source), `pem2dataset.py` (PEM keys to a dataset with `meta.json`), `compare_dist.py` (compares two `dist.json`), `convert_model.py` (pickled classification tables to `.npz`).
 - `docs/guide.md`: walkthroughs for testing one's own key generation; `work/` (git-ignored) is its working directory for keys and outputs.
